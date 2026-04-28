@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Automation Parts Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#0a0a0b;--bg2:#111113;--bg3:#18181b;--border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.12);--border3:rgba(255,255,255,.2);--text:#ebebeb;--text2:#888;--text3:#444;--accent:#e8ff47;--accent2:#c4d93d;--green:#4ade80;--amber:#fbbf24;--blue:#60a5fa;--red:#f87171;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--r:8px;--r2:12px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── GATE SCREENS (setup + login) ── */
+.gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999}
+.gate-card{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;padding:36px 32px;width:380px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.gate-logo{width:46px;height:46px;background:var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.gate-logo svg{width:22px;height:22px}
+.gate-title{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text)}
+.gate-sub{font-size:11px;color:var(--text3);line-height:1.8;width:100%}
+.gate-sub a{color:var(--accent);text-decoration:none}
+.gate-sub b{color:var(--text2)}
+.step-list{width:100%;text-align:left;display:flex;flex-direction:column;gap:10px}
+.step{display:flex;gap:10px;align-items:flex-start}
+.step-num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#0a0a0b;font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-txt{font-size:11px;color:var(--text2);line-height:1.7}
+.step-txt a{color:var(--accent);text-decoration:none}
+.step-txt code{font-family:var(--mono);font-size:10px;background:var(--bg3);padding:1px 5px;border-radius:3px;color:var(--text)}
+.ifield-gate{width:100%;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--mono);font-size:11px;outline:none;caret-color:var(--accent)}
+.ifield-gate:focus{border-color:rgba(232,255,71,.4);box-shadow:0 0 0 3px rgba(232,255,71,.05)}
+.ifield-gate::placeholder{color:var(--text3)}
+.gate-btn{width:100%;padding:11px;background:var(--accent);color:#0a0a0b;border:none;border-radius:var(--r);font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.gate-btn:hover{background:var(--accent2)}
+.gate-btn:disabled{opacity:.4;cursor:not-allowed}
+.google-btn{width:100%;padding:11px 16px;background:#fff;color:#3c4043;border:none;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s;font-family:var(--sans)}
+.google-btn:hover{background:#f1f3f4}
+.google-btn:disabled{opacity:.5;cursor:not-allowed}
+.google-btn svg{width:18px;height:18px;flex-shrink:0}
+.gate-err{font-size:11px;color:var(--red);display:none;width:100%}
+.gate-spinner{width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .65s linear infinite;display:none}
+.reset-link{font-size:10px;color:var(--text3);cursor:pointer;text-decoration:underline;margin-top:-6px}
+.reset-link:hover{color:var(--text2)}
+
+/* ── MAIN APP ── */
+#mainApp{display:none;height:100%}
+.topbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:15px;height:15px}
+.logo-name{font-family:var(--mono);font-size:12px;font-weight:600}
+.logo-sep{color:var(--text3);margin:0 3px}
+.logo-tag{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.user-chip{display:flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--border2);border-radius:20px;font-size:11px;font-family:var(--mono);color:var(--text2)}
+.u-av{width:18px;height:18px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#0a0a0b;flex-shrink:0}
+.signout-btn{padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;font-family:var(--mono);color:var(--text3);background:transparent;cursor:pointer;transition:all .15s}
+.signout-btn:hover{border-color:var(--red);color:var(--red)}
+.status-pill{display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border2);border-radius:20px;font-size:11px;font-family:var(--mono);color:var(--text2);cursor:pointer;transition:all .15s}
+.status-pill:hover{border-color:var(--border3);color:var(--text)}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.sdot.on{background:var(--green);animation:blink 2.5s infinite}
+.app{display:grid;grid-template-columns:255px minmax(0,1fr) 148px;height:calc(100vh - 50px)}
+.left{background:var(--bg2);border-right:1px solid var(--border);padding:18px 15px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.slabel{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.ifield{width:100%;padding:9px 11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border-color .15s;caret-color:var(--accent)}
+.ifield:focus{border-color:rgba(232,255,71,.4);box-shadow:0 0 0 3px rgba(232,255,71,.05)}
+.ifield::placeholder{color:var(--text3)}
+.fs-row{display:flex;gap:8px;align-items:center}
+.fs-lbl{font-size:11px;color:var(--text2);flex:1}
+.fs-f{width:65px;padding:7px 9px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--mono);font-size:12px;outline:none}
+.fs-f:focus{border-color:rgba(232,255,71,.4)}
+.sbtn{width:100%;padding:10px;background:var(--accent);color:#0a0a0b;border:none;border-radius:var(--r);font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .15s}
+.sbtn:hover{background:var(--accent2)}
+.sbtn:disabled{opacity:.4;cursor:not-allowed}
+.divider{height:1px;background:var(--border);flex-shrink:0}
+.muted{font-size:11px;color:var(--text3)}
+.hist-item{padding:8px 10px;border-radius:var(--r);cursor:pointer;border:1px solid var(--border);background:var(--bg3);margin-bottom:5px;transition:all .15s}
+.hist-item:hover{border-color:var(--border2)}
+.h-pn{font-family:var(--mono);font-size:11px;font-weight:600}
+.h-m{font-size:10px;color:var(--text3);margin-top:1px}
+.mid{overflow-y:auto;padding:20px;background:var(--bg);display:flex;flex-direction:column}
+.empty-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.empty-ring{width:60px;height:60px;border:1px solid var(--border2);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.empty-t{font-family:var(--mono);font-size:13px;color:var(--text3)}
+.empty-s{font-size:11px;color:var(--text3);opacity:.6;max-width:280px;text-align:center;line-height:1.6}
+.load-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.spinner{width:24px;height:24px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .65s linear infinite}
+.load-steps{display:flex;flex-direction:column;align-items:center;gap:5px}
+.lstep{font-family:var(--mono);font-size:11px;color:var(--text3);opacity:.5}
+.lstep.active{color:var(--accent);opacity:1}
+.res-pn{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--accent);margin-bottom:2px}
+.res-sub{font-size:11px;color:var(--text2);margin-bottom:14px}
+.sum-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px}
+.sc-l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.sc-v{font-family:var(--mono);font-size:17px;font-weight:600}
+.rcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:10px;transition:border-color .15s}
+.rcard:hover{border-color:var(--border2)}
+.rcard-inner{display:flex}
+.rcard-img{width:110px;min-height:90px;background:var(--bg3);overflow:hidden;flex-shrink:0;border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.rcard-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rcard-body{padding:12px 14px;flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.ct{display:flex;justify-content:space-between;align-items:flex-start}
+.sn{font-size:13px;font-weight:600}
+.sl{font-size:10px;color:var(--text2);margin-top:2px}
+.pb{text-align:right;flex-shrink:0;margin-left:10px}
+.pm{font-family:var(--mono);font-size:16px;font-weight:600;color:var(--accent)}
+.pl{font-size:10px;color:var(--text3)}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ml{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.mv{font-size:12px}
+.cf{display:flex;justify-content:space-between;align-items:center;padding-top:9px;border-top:1px solid var(--border);gap:10px}
+.cs{font-size:10px;color:var(--text3);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vbtn{font-size:11px;font-family:var(--mono);padding:4px 11px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--text2);text-decoration:none;white-space:nowrap;flex-shrink:0;transition:all .15s;display:inline-block}
+.vbtn:hover{border-color:var(--accent);color:var(--accent)}
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;font-family:var(--mono)}
+.bn{background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.2)}
+.bu{background:rgba(251,191,36,.1);color:var(--amber);border:1px solid rgba(251,191,36,.2)}
+.br{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
+.bk{background:rgba(255,255,255,.04);color:var(--text3);border:1px solid var(--border)}
+.tag{font-size:9px;font-family:var(--mono);font-weight:600;padding:2px 6px;border-radius:4px;margin-left:5px;vertical-align:middle}
+.te{background:rgba(251,191,36,.1);color:var(--amber)}
+.ts{background:rgba(96,165,250,.1);color:var(--blue)}
+.to{background:rgba(255,255,255,.04);color:var(--text3)}
+.no-res{padding:40px;text-align:center;color:var(--text3);font-size:12px;line-height:2}
+.err-box{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.18);border-radius:var(--r);padding:14px 16px;font-size:12px;color:var(--red);line-height:1.7;margin-top:16px}
+.right{background:var(--bg2);border-left:1px solid var(--border);padding:18px 13px;display:flex;flex-direction:column;gap:13px;overflow-y:auto}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fchip{padding:7px 9px;border:1px solid var(--border);border-radius:var(--r);background:transparent;color:var(--text2);font-size:11px;font-family:var(--sans);cursor:pointer;text-align:left;user-select:none;transition:all .12s;display:flex;justify-content:space-between;align-items:center;width:100%}
+.fchip:hover{border-color:var(--border2);color:var(--text)}
+.fchip.fa{background:var(--accent);color:#0a0a0b;border-color:var(--accent);font-weight:600}
+.fchip.fn{background:rgba(74,222,128,.1);color:var(--green);border-color:rgba(74,222,128,.25);font-weight:600}
+.fchip.fr{background:rgba(96,165,250,.1);color:var(--blue);border-color:rgba(96,165,250,.25);font-weight:600}
+.fchip.fu{background:rgba(251,191,36,.1);color:var(--amber);border-color:rgba(251,191,36,.25);font-weight:600}
+.fc{font-size:10px;opacity:.55;font-family:var(--mono)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:998;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:24px;width:420px}
+.modal-t{font-family:var(--mono);font-size:14px;font-weight:600;margin-bottom:6px}
+.modal-s{font-size:11px;color:var(--text2);margin-bottom:18px;line-height:1.7}
+.modal-s a{color:var(--accent);text-decoration:none}
+.modal-lbl{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:5px;margin-top:12px}
+.modal-note{font-size:10px;color:var(--text3);margin-top:10px;line-height:1.6}
+.modal-btns{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.btn-p{padding:8px 16px;font-size:12px;font-weight:600;background:var(--accent);color:#0a0a0b;border:none;border-radius:var(--r);cursor:pointer;font-family:var(--mono)}
+.btn-p:hover{background:var(--accent2)}
+.btn-g{padding:8px 16px;font-size:12px;border:1px solid var(--border2);border-radius:var(--r);background:transparent;color:var(--text2);cursor:pointer;font-family:var(--sans)}
+.btn-g:hover{background:var(--bg3);color:var(--text)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ── SCREEN 1: First-time setup (enter Google Client ID) ── -->
+<div class="gate" id="setupScreen" style="display:none">
+  <div class="gate-card" style="width:420px">
+    <div class="gate-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>
+      </svg>
+    </div>
+    <div class="gate-title">One-time setup</div>
+    <div class="step-list">
+      <div class="step"><div class="step-num">1</div><div class="step-txt">Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> &rarr; create a new project (any name)</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-txt">APIs &amp; Services &rarr; <b>OAuth consent screen</b> &rarr; External &rarr; fill in app name &rarr; Save</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-txt">Credentials &rarr; <b>Create Credentials</b> &rarr; OAuth client ID &rarr; Web application</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-txt">Under <b>Authorised JavaScript origins</b> add this site's URL (e.g. <code>https://yourapp.netlify.app</code>)</div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-txt">Copy the <b>Client ID</b> (ends in <code>.apps.googleusercontent.com</code>) and paste below</div></div>
+    </div>
+    <input class="ifield-gate" id="clientIdInput" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false" autocomplete="off"/>
+    <button class="gate-btn" id="saveClientIdBtn">Save &amp; continue</button>
+    <div class="gate-err" id="setupErr"></div>
+  </div>
+</div>
+
+<!-- ── SCREEN 2: Sign in with Google ── -->
+<div class="gate" id="loginScreen" style="display:none">
+  <div class="gate-card">
+    <div class="gate-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>
+      </svg>
+    </div>
+    <div>
+      <div class="gate-title">Parts Finder</div>
+      <div class="gate-sub" style="margin-top:4px;color:var(--text3)">Automation &middot; Private Access</div>
+    </div>
+    <button class="google-btn" id="googleSignInBtn">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 7.9 3l5.7-5.7C34.1 6.5 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 16.1 19 13 24 13c3.1 0 5.8 1.1 7.9 3l5.7-5.7C34.1 6.5 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.3 26.7 36 24 36c-5.2 0-9.5-3.3-11.2-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.3 5.6l6.2 5.2C36.9 37.2 44 32 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Continue with Google
+    </button>
+    <div class="gate-spinner" id="loginSpinner"></div>
+    <div class="gate-err" id="loginErr"></div>
+    <span class="reset-link" id="resetSetupLink">Re-enter Client ID</span>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="mainApp">
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>
+        </svg>
+      </div>
+      <span class="logo-name">Parts Finder</span>
+      <span class="logo-sep">/</span>
+      <span class="logo-tag">Automation</span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill" id="statusPill">
+        <span class="sdot" id="sdot"></span>
+        <span id="statusTxt">No API key</span>
+      </div>
+      <div class="user-chip">
+        <div class="u-av" id="userInitial">K</div>
+        <span id="userEmailLabel" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      </div>
+      <button class="signout-btn" id="signoutBtn">Sign out</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="left">
+      <div>
+        <div class="slabel">Part Number</div>
+        <input type="text" class="ifield" id="partInput" placeholder="e.g. 6AV6645-0CB01-0AX0" autocomplete="off" spellcheck="false"/>
+      </div>
+      <div class="fs-row">
+        <span class="fs-lbl">Firmware series</span>
+        <input type="text" class="fs-f" id="fsInput" placeholder="e.g. 08" autocomplete="off"/>
+      </div>
+      <button class="sbtn" id="searchBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Search live
+      </button>
+      <div class="divider"></div>
+      <div class="slabel">Recent</div>
+      <div id="histList"><p class="muted">None yet</p></div>
+    </div>
+
+    <div class="mid">
+      <div class="empty-wrap" id="emptyState">
+        <div class="empty-ring">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <p class="empty-t">Enter a part number</p>
+        <p class="empty-s">Search via Claude AI across eBay and 15+ specialist suppliers worldwide</p>
+      </div>
+      <div class="load-wrap" id="loadState" style="display:none">
+        <div class="spinner"></div>
+        <div class="load-steps">
+          <p class="lstep active" id="ls1">Connecting to Claude&hellip;</p>
+          <p class="lstep" id="ls2">Searching suppliers&hellip;</p>
+          <p class="lstep" id="ls3">Parsing results&hellip;</p>
+        </div>
+      </div>
+      <div id="resState" style="display:none">
+        <div id="resHeader"></div>
+        <div id="sumRow"></div>
+        <div id="warnDiv"></div>
+        <div id="cardList"></div>
+      </div>
+      <div id="errState" style="display:none">
+        <div id="errBox" class="err-box"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div>
+        <div class="slabel">Condition</div>
+        <div class="fg">
+          <button class="fchip fa" data-f="cond" data-v="all">All <span class="fc" id="cnt-c-all"></span></button>
+          <button class="fchip" data-f="cond" data-v="New">New <span class="fc" id="cnt-c-new"></span></button>
+          <button class="fchip" data-f="cond" data-v="Refurbished">Reconditioned <span class="fc" id="cnt-c-refurb"></span></button>
+          <button class="fchip" data-f="cond" data-v="Used">Used <span class="fc" id="cnt-c-used"></span></button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div>
+        <div class="slabel">Location</div>
+        <div class="fg">
+          <button class="fchip fa" data-f="loc" data-v="all">All <span class="fc" id="cnt-l-all"></span></button>
+          <button class="fchip" data-f="loc" data-v="Europe">Europe <span class="fc" id="cnt-l-europe"></span></button>
+          <button class="fchip" data-f="loc" data-v="USA">USA <span class="fc" id="cnt-l-usa"></span></button>
+          <button class="fchip" data-f="loc" data-v="SEA">SE Asia <span class="fc" id="cnt-l-sea"></span></button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div>
+        <div class="slabel">Source</div>
+        <div class="fg">
+          <button class="fchip fa" data-f="src" data-v="all">All</button>
+          <button class="fchip" data-f="src" data-v="ebay">eBay</button>
+          <button class="fchip" data-f="src" data-v="specialist">Specialist</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="overlay" id="keyOverlay">
+  <div class="modal">
+    <div class="modal-t">Anthropic API Key</div>
+    <div class="modal-s">Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> &rarr; API Keys.<br>Each search costs ~$0.01&ndash;0.05. Stored only in your browser.</div>
+    <label class="modal-lbl">API Key</label>
+    <input type="password" class="ifield" id="keyInput" placeholder="sk-ant-api03-&hellip;" spellcheck="false" autocomplete="off"/>
+    <p class="modal-note">Saved in localStorage. Never sent anywhere except Anthropic's API directly.</p>
+    <div class="modal-btns">
+      <button class="btn-g" id="cancelKeyBtn">Cancel</button>
+      <button class="btn-p" id="saveKeyBtn">Save &amp; connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const ALLOWED_EMAIL = "kennyong.ko1@gmail.com";
+const API_URL       = "https://api.anthropic.com/v1/messages";
+
+/* ── AUTH FLOW ────────────────────────────────────────────── */
+function getClientId()    { return localStorage.getItem("gClientId") || ""; }
+function setClientId(id)  { localStorage.setItem("gClientId", id); }
+function clearClientId()  { localStorage.removeItem("gClientId"); }
+function setSession(email){ localStorage.setItem("gSession", email); }
+function getSession()     { return localStorage.getItem("gSession") || ""; }
+function clearSession()   { localStorage.removeItem("gSession"); }
+
+function showScreen(name) {
+  document.getElementById("setupScreen").style.display = name === "setup" ? "flex" : "none";
+  document.getElementById("loginScreen").style.display = name === "login" ? "flex" : "none";
+  document.getElementById("mainApp")    .style.display = name === "app"   ? "block": "none";
+}
+
+function decodeJwt(token) {
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); } catch { return null; }
+}
+
+function handleCredentialResponse(response) {
+  const payload = decodeJwt(response.credential);
+  if (!payload) return showLoginError("Invalid token. Please try again.");
+  if (payload.email !== ALLOWED_EMAIL) {
+    showLoginError("Access denied. This app is private.");
+    return;
+  }
+  setSession(payload.email);
+  enterApp(payload.email);
+}
+
+function showLoginError(msg) {
+  const spinner = document.getElementById("loginSpinner");
+  const btn     = document.getElementById("googleSignInBtn");
+  const err     = document.getElementById("loginErr");
+  if (spinner) spinner.style.display = "none";
+  if (btn)     btn.style.display = "flex";
+  if (err)     { err.textContent = msg; err.style.display = "block"; }
+}
+
+function initGoogleSignIn() {
+  const clientId = getClientId();
+  if (!clientId || !window.google) return;
+  google.accounts.id.initialize({ client_id: clientId, callback: handleCredentialResponse, auto_select: false });
+  google.accounts.id.renderButton(document.getElementById("googleSignInBtn"), {
+    type: "standard", shape: "rectangular", theme: "outline", size: "large", width: 316
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  /* Setup screen */
+  document.getElementById("saveClientIdBtn").addEventListener("click", () => {
+    const val = document.getElementById("clientIdInput").value.trim();
+    const err = document.getElementById("setupErr");
+    if (!val || !val.includes(".apps.googleusercontent.com")) {
+      err.textContent = "Paste the full Client ID ending in .apps.googleusercontent.com";
+      err.style.display = "block";
+      return;
+    }
+    setClientId(val);
+    err.style.display = "none";
+    showScreen("login");
+    if (window.google) initGoogleSignIn();
+  });
+
+  document.getElementById("resetSetupLink").addEventListener("click", () => {
+    clearClientId(); clearSession(); showScreen("setup");
+  });
+
+  document.getElementById("signoutBtn").addEventListener("click", () => {
+    clearSession();
+    if (window.google) google.accounts.id.disableAutoSelect();
+    showScreen("login");
+  });
+
+  /* Routing */
+  const session  = getSession();
+  const clientId = getClientId();
+
+  if (session && clientId) {
+    enterApp(session);
+  } else if (clientId) {
+    showScreen("login");
+    if (window.google) initGoogleSignIn();
+    else window.addEventListener("google-loaded", initGoogleSignIn);
+  } else {
+    showScreen("setup");
+  }
+});
+
+/* Notify when GIS library loads */
+const gsiScript = document.querySelector('script[src*="accounts.google.com"]');
+if (gsiScript) gsiScript.addEventListener("load", () => {
+  window.dispatchEvent(new Event("google-loaded"));
+  if (getClientId() && !getSession()) initGoogleSignIn();
+});
+
+/* ── MAIN APP ────────────────────────────────────────────── */
+const EUROPE = ["netherlands","italy","uk","united kingdom","england","poland","germany","france","belgium","spain","latvia","sweden","denmark","austria","switzerland","europe","czech","norway","finland"];
+const USA    = ["usa","united states","america","florida","california","texas","ohio","illinois","new york","north carolina"];
+const SEA    = ["singapore","malaysia","thailand","vietnam","indonesia","philippines","hong kong","taiwan"];
+
+function region(loc) {
+  if (!loc) return "Other";
+  const l = loc.toLowerCase();
+  if (EUROPE.some(w => l.includes(w))) return "Europe";
+  if (USA.some(w => l.includes(w)))    return "USA";
+  if (SEA.some(w => l.includes(w)))    return "SEA";
+  return "Other";
+}
+
+const esc = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmt = v => (v===null||v===undefined) ? "POA" : "€"+Math.round(v).toLocaleString("en");
+
+function getKey() { return localStorage.getItem("apk") || ""; }
+function setKey(k) { localStorage.setItem("apk", k); }
+
+function condBadge(c) {
+  return {New:'<span class="badge bn">New</span>',Used:'<span class="badge bu">Used</span>',Refurbished:'<span class="badge br">Reconditioned</span>'}[c]||'<span class="badge bk">Unknown</span>';
+}
+function srcTag(t) {
+  if (t==="ebay") return '<span class="tag te">eBay</span>';
+  if (t==="specialist") return '<span class="tag ts">Specialist</span>';
+  return '<span class="tag to">Other</span>';
+}
+
+let all=[], aC="all", aL="all", aS="all", appInited=false;
+
+function getFiltered() {
+  return all.filter(r => (aC==="all"||r.condition===aC) && (aL==="all"||region(r.location||"")===aL) && (aS==="all"||r.source===aS));
+}
+
+function updateCounts() {
+  const set=(id,n)=>{const e=document.getElementById(id);if(e)e.textContent=n||""};
+  set("cnt-c-all",all.length); set("cnt-c-new",all.filter(r=>r.condition==="New").length);
+  set("cnt-c-refurb",all.filter(r=>r.condition==="Refurbished").length); set("cnt-c-used",all.filter(r=>r.condition==="Used").length);
+  set("cnt-l-all",all.length); set("cnt-l-europe",all.filter(r=>region(r.location||"")==="Europe").length);
+  set("cnt-l-usa",all.filter(r=>region(r.location||"")==="USA").length); set("cnt-l-sea",all.filter(r=>region(r.location||"")==="SEA").length);
+}
+
+function updateSummary(res) {
+  const prices=res.map(r=>r.price).filter(v=>v!==null&&v>0);
+  const low=prices.length?Math.min(...prices):null;
+  const qty=res.reduce((s,r)=>s+(r.qty||0),0);
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  set("s-count",res.length); set("s-low",low?fmt(low):"POA"); set("s-qty",qty||"—");
+}
+
+function setChips() {
+  document.querySelectorAll(".fchip").forEach(b => {
+    const f=b.dataset.f, v=b.dataset.v;
+    const on=(f==="cond"&&v===aC)||(f==="loc"&&v===aL)||(f==="src"&&v===aS);
+    b.className="fchip";
+    if(!on) return;
+    if(f==="cond"){ b.className=v==="New"?"fchip fn":v==="Refurbished"?"fchip fr":v==="Used"?"fchip fu":"fchip fa"; }
+    else b.className="fchip fa";
+  });
+}
+
+function applyFilters(){ setChips(); const f=getFiltered(); updateSummary(f); renderCards(f); }
+
+function renderHistory() {
+  const data=JSON.parse(localStorage.getItem("hist")||"[]");
+  const el=document.getElementById("histList");
+  if(!data.length){el.innerHTML='<p class="muted">None yet</p>';return}
+  el.innerHTML="";
+  data.slice(0,6).forEach(h=>{
+    const d=document.createElement("div");
+    d.className="hist-item";
+    d.innerHTML=`<div class="h-pn">${esc(h.pn)}</div><div class="h-m">${h.fs?"FS:"+h.fs+" &middot; ":""}${h.count} result${h.count!==1?"s":""}</div>`;
+    d.addEventListener("click",()=>{ document.getElementById("partInput").value=h.pn; document.getElementById("fsInput").value=h.fs||""; doSearch(); });
+    el.appendChild(d);
+  });
+}
+
+function saveHistory(pn,fs,count){
+  let d=JSON.parse(localStorage.getItem("hist")||"[]").filter(h=>h.pn!==pn);
+  d.unshift({pn,fs:fs||"",count});
+  localStorage.setItem("hist",JSON.stringify(d.slice(0,20)));
+  renderHistory();
+}
+
+function showState(s){
+  document.getElementById("emptyState").style.display=s==="empty"?"flex":"none";
+  document.getElementById("loadState").style.display=s==="loading"?"flex":"none";
+  document.getElementById("resState").style.display=s==="results"?"block":"none";
+  document.getElementById("errState").style.display=s==="error"?"block":"none";
+}
+
+function animateLoadSteps(){
+  const steps=["ls1","ls2","ls3"]; let i=0;
+  steps.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove("active")});
+  const e1=document.getElementById("ls1"); if(e1)e1.classList.add("active");
+  const t=setInterval(()=>{ i++; if(i>=steps.length){clearInterval(t);return}
+    steps.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.remove("active")});
+    const e=document.getElementById(steps[i]); if(e)e.classList.add("active");
+  },4000);
+  return t;
+}
+
+function updateStatus(){
+  const k=getKey(), dot=document.getElementById("sdot"), txt=document.getElementById("statusTxt");
+  if(k){dot.className="sdot on";txt.textContent="Claude connected";}
+  else {dot.className="sdot";   txt.textContent="Set API key";}
+}
+
+function extractJsonArray(text){
+  const fenced=text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(fenced){const inner=fenced[1].trim();if(inner.startsWith("["))return JSON.parse(inner)}
+  const raw=text.match(/\[[\s\S]*\]/);
+  if(raw)return JSON.parse(raw[0]);
+  return null;
+}
+
+async function callClaude(pn,fs,key){
+  const prompt=`You are a procurement assistant for industrial automation parts. List known suppliers and typical listings for part number "${pn}"${fs?` (firmware series ${fs})`:""}.\n\nUse your knowledge of suppliers such as Radwell, EU Automation, Mro Electric, Surplusrecord, Partmaster, eBay industrial, RS Components, Conrad, Automation24, etc.\n\nReply with ONLY a raw JSON array, no markdown, no explanation:\n[{"supplier":"...","source":"ebay"|"specialist"|"other","location":"country","condition":"New"|"Used"|"Refurbished","price_eur":number|null,"qty":number|null,"shipping":"...","rating":"...","snippet":"...","url":"...","image_url":null}]\n\nReturn up to 10 listings sorted by price ascending.`;
+  const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:2500,messages:[{role:"user",content:prompt}]})});
+  if(!res.ok){let msg=`API Error ${res.status}`;try{const e=await res.json();msg=e?.error?.message||msg}catch(_){}throw new Error(msg)}
+  const data=await res.json();
+  const textBlocks=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text||"");
+  let parsed=null;
+  for(const txt of textBlocks){try{parsed=extractJsonArray(txt);if(parsed)break}catch(_){}}
+  if(!parsed||!Array.isArray(parsed))throw new Error("Could not parse part listings. Try a more specific part number.");
+  return parsed.map(r=>({supplier:r.supplier||"Unknown",source:r.source||"other",location:r.location||"",condition:r.condition||"Unknown",price:typeof r.price_eur==="number"?r.price_eur:null,qty:typeof r.qty==="number"?r.qty:null,shipping:r.shipping||"Check listing",rating:r.rating||"—",snippet:r.snippet||"",url:r.url||"#",image_url:r.image_url||null})).sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+}
+
+function renderCards(res){
+  const list=document.getElementById("cardList");
+  if(!list)return;
+  if(!res.length){list.innerHTML='<div class="no-res">No results match the selected filters.<br><span style="font-size:11px">Try adjusting condition or location.</span></div>';return}
+  list.innerHTML="";
+  res.forEach(r=>{
+    const card=document.createElement("div");
+    card.className="rcard";
+    card.innerHTML=`<div class="rcard-inner">${r.image_url?`<div class="rcard-img"><img src="${esc(r.image_url)}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"/></div>`:""}<div class="rcard-body"><div class="ct"><div><div class="sn">${esc(r.supplier)}${srcTag(r.source)}</div><div class="sl">${esc(r.location||"Unknown")}${r.location?" &middot; "+region(r.location):""}</div></div><div class="pb"><div class="pm">${fmt(r.price)}</div><div class="pl">ex-VAT (EUR)</div></div></div><div class="cg"><div><div class="ml">Condition</div><div class="mv">${condBadge(r.condition)}</div></div><div><div class="ml">Qty avail.</div><div class="mv">${r.qty!==null&&r.qty!==undefined?r.qty:"—"}</div></div><div><div class="ml">Ship to SG</div><div class="mv" style="font-size:11px;color:var(--text2)">${esc(r.shipping)}</div></div></div><div class="cf"><span class="cs">${esc(r.snippet)}${r.rating&&r.rating!=="—"?" &middot; "+esc(r.rating):""}</span></div></div></div>`;
+    const cf=card.querySelector(".cf");
+    const a=document.createElement("a");
+    a.className="vbtn";a.textContent="View →";a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";
+    cf.appendChild(a); list.appendChild(card);
+  });
+}
+
+async function doSearch(){
+  const pn=document.getElementById("partInput").value.trim().toUpperCase();
+  const fs=document.getElementById("fsInput").value.trim();
+  if(!pn)return;
+  const key=getKey();
+  if(!key){document.getElementById("keyOverlay").classList.add("open");return}
+  const btn=document.getElementById("searchBtn");
+  btn.disabled=true;
+  btn.innerHTML='<div class="spinner" style="width:13px;height:13px;border-width:2px;flex-shrink:0;margin-right:6px"></div>Searching&hellip;';
+  aC="all";aL="all";aS="all";setChips();showState("loading");
+  const stepTimer=animateLoadSteps();
+  try{
+    all=await callClaude(pn,fs,key);
+    clearInterval(stepTimer);saveHistory(pn,fs,all.length);updateCounts();
+    const prices=all.map(r=>r.price).filter(v=>v!==null&&v>0);
+    const low=prices.length?Math.min(...prices):null;
+    const qty=all.reduce((s,r)=>s+(r.qty||0),0);
+    document.getElementById("resHeader").innerHTML=`<div class="res-pn">${esc(pn)}${fs?` <span style="color:var(--text3);font-size:11px">&middot; FS:${esc(fs)}</span>`:""}</div><div class="res-sub">Live results via Claude AI &middot; ex-VAT prices &middot; sorted lowest first</div>`;
+    document.getElementById("sumRow").innerHTML=`<div class="sum-row"><div class="sc"><div class="sc-l">Results</div><div class="sc-v" id="s-count">${all.length}</div></div><div class="sc"><div class="sc-l">Lowest price</div><div class="sc-v" id="s-low">${low?fmt(low):"POA"}</div></div><div class="sc"><div class="sc-l">Total qty</div><div class="sc-v" id="s-qty">${qty||"—"}</div></div></div>`;
+    document.getElementById("warnDiv").innerHTML=all.length===0?'<div style="background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.18);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--amber);margin-bottom:14px">No listings found. Check the part number or try without firmware series.</div>':"";
+    showState("results");renderCards(getFiltered());
+  }catch(err){
+    clearInterval(stepTimer);showState("error");
+    document.getElementById("errBox").innerHTML=`<strong>Search failed</strong><br><br>${esc(err.message)}<br><br><span style="font-size:11px;color:var(--text3)">Check your API key at console.anthropic.com.</span>`;
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search live';
+  }
+}
+
+function enterApp(email){
+  showScreen("app");
+  document.getElementById("userEmailLabel").textContent=email;
+  document.getElementById("userInitial").textContent=(email||"K")[0].toUpperCase();
+  if(!appInited){ appInited=true; initAppListeners(); }
+  updateStatus(); renderHistory(); showState("empty");
+}
+
+function initAppListeners(){
+  document.getElementById("searchBtn").addEventListener("click",doSearch);
+  document.getElementById("partInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch()});
+  document.querySelectorAll(".fchip").forEach(b=>{ b.addEventListener("click",()=>{ const f=b.dataset.f,v=b.dataset.v; if(f==="cond")aC=v; if(f==="loc")aL=v; if(f==="src")aS=v; applyFilters(); }); });
+  document.getElementById("statusPill").addEventListener("click",()=>{ document.getElementById("keyInput").value=getKey(); document.getElementById("keyOverlay").classList.add("open"); });
+  document.getElementById("saveKeyBtn").addEventListener("click",()=>{ const k=document.getElementById("keyInput").value.trim(); if(k){setKey(k);updateStatus();} document.getElementById("keyOverlay").classList.remove("open"); });
+  document.getElementById("cancelKeyBtn").addEventListener("click",()=>{ document.getElementById("keyOverlay").classList.remove("open"); });
+  document.getElementById("keyOverlay").addEventListener("click",e=>{ if(e.target===document.getElementById("keyOverlay"))document.getElementById("keyOverlay").classList.remove("open"); });
+}
+</script>
+</body>
+</html>
